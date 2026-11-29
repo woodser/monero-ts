@@ -403,8 +403,16 @@ class MoneroDaemonRpc extends MoneroDaemon {
     if (this.config.proxyToWorker) return this.proxyDaemon.getTxPool();
     
     // send rpc request
-    let resp = await this.config.getServer().sendPathRequest("get_transaction_pool");
-    MoneroDaemonRpc.checkResponseStatus(resp);
+    let resp;
+    try {
+      resp = await this.config.getServer().sendPathRequest("get_transaction_pool");
+      MoneroDaemonRpc.checkResponseStatus(resp);
+    } catch (e: any) {
+      // Since monerod 0.18.5.3 restricted RPC does not serve get_transaction_pool, and public
+      // nodes run restricted (monero-javascript#347). Fall back to hashes + batched get_transactions.
+      if (!MoneroDaemonRpc.isRpcPathUnavailable(e)) throw e;
+      return this.getTxPoolViaHashes();
+    }
     
     // build txs
     let txs = [];
@@ -423,8 +431,62 @@ class MoneroDaemonRpc extends MoneroDaemon {
     return txs;
   }
   
+  /**
+   * Returns true if the error means the daemon does not serve this rpc path at all (404), which is
+   * how a restricted node reports a route it does not expose.
+   */
+  private static isRpcPathUnavailable(e: any): boolean {
+    if (!e) return false;
+    const code = e.rpcCode ?? e.statusCode ?? e.status;
+    if (code === 404) return true;
+    const msg = String(e.message || "");
+    return msg.indexOf("404") >= 0 || msg.toLowerCase().indexOf("not found") >= 0;
+  }
+  
+  /**
+   * Reads the transaction pool from a restricted node using the routes it does serve:
+   * get_transaction_pool_hashes, then get_transactions in batches.
+   *
+   * double_spend_seen and relayed ARE returned by get_transactions for pool transactions, so those
+   * are mapped normally. What a restricted node does not return for a pool tx, compared with
+   * get_transaction_pool: last_relayed_time, do_not_relay, kept_by_block, last_failed_height /
+   * last_failed_id_hash, max_used_block_height / max_used_block_id_hash, and weight (blob_size can
+   * be derived from the hex length; received_timestamp is present but 0), so those remain unset.
+   */
+  private async getTxPoolViaHashes(): Promise<MoneroTx[]> {
+    const hashesResp = await this.config.getServer().sendPathRequest("get_transaction_pool_hashes");
+    MoneroDaemonRpc.checkResponseStatus(hashesResp);
+    const hashes: string[] = hashesResp.tx_hashes || [];
+    if (hashes.length === 0) return [];
+    
+    // restricted nodes accept at most 100 hashes per get_transactions call
+    const maxHashesPerRequest = 100;
+    let txs: MoneroTx[] = [];
+    for (let startIdx = 0; startIdx < hashes.length; startIdx += maxHashesPerRequest) {
+      const batch = hashes.slice(startIdx, startIdx + maxHashesPerRequest);
+      let resp = await this.config.getServer().sendPathRequest("get_transactions", {
+        txs_hashes: batch,
+        decode_as_json: true
+      });
+      MoneroDaemonRpc.checkResponseStatus(resp);
+      for (let rpcTx of resp.txs || []) {
+        let tx = new MoneroTx();
+        tx.setIsConfirmed(false);
+        tx.setIsMinerTx(false);
+        tx.setInTxPool(true);
+        tx.setNumConfirmations(0);
+        txs.push(MoneroDaemonRpc.convertRpcTx(rpcTx, tx));
+      }
+    }
+    
+    return txs;
+  }
+  
   async getTxPoolHashes(): Promise<string[]> {
-    throw new MoneroError("Not implemented");
+    if (this.config.proxyToWorker) return this.proxyDaemon.getTxPoolHashes();
+    let resp = await this.config.getServer().sendPathRequest("get_transaction_pool_hashes");
+    MoneroDaemonRpc.checkResponseStatus(resp);
+    return resp.tx_hashes || [];
   }
   
   // async getTxPoolBacklog(): Promise<MoneroTxBacklogEntry[]> {
