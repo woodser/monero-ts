@@ -483,7 +483,10 @@ class MoneroDaemonRpc extends MoneroDaemon {
   }
   
   async getTxPoolHashes(): Promise<string[]> {
-    throw new MoneroError("Not implemented");
+    if (this.config.proxyToWorker) return this.proxyDaemon.getTxPoolHashes();
+    let resp = await this.config.getServer().sendPathRequest("get_transaction_pool_hashes");
+    MoneroDaemonRpc.checkResponseStatus(resp);
+    return resp.tx_hashes || [];
   }
   
   // async getTxPoolBacklog(): Promise<MoneroTxBacklogEntry[]> {
