@@ -19,7 +19,10 @@ import {connectToDaemonRpc,
         MoneroOutput,
         MoneroAltChain,
         MoneroSubmitTxResult,
-        MoneroTxPoolStats} from "../../index";
+        MoneroTxPoolStats,
+        MoneroDaemonRpc,
+        MoneroDaemonConfig,
+        MoneroRpcError} from "../../index";
 
 // context for testing binary blocks
 // TODO: binary blocks have inconsistent client-side pruning
@@ -519,6 +522,32 @@ export default class TestMoneroDaemonRpc {
         assert(feeEstimate.getFees().length === 4); // slow, normal, fast, fastest
         for (let i = 0; i < 4; i++) TestUtils.testUnsignedBigInt(feeEstimate.getFees()[i], true);
         TestUtils.testUnsignedBigInt(feeEstimate.getQuantizationMask(), true);
+      });
+      
+      // A restricted daemon does not serve get_transaction_pool since monerod 0.18.5.3
+      // (monero-javascript#347); getTxPool() must fall back to hashes + batched get_transactions.
+      it("Can get the tx pool from a restricted daemon that does not serve get_transaction_pool", async function() {
+        let poolHash = "2eda97eb67d25aeb4bc32c5b06f3893e0d9b87f8e57d28e9c7d969252b2c2e1c";
+        let otherHash = "2ceeab098dfd75f626ac1a0bfe2f4e0b7b0dc4bf6fc8b6c6d0db1c3d0e1c9e2f";
+        let calls = [];
+        let stubServer = {
+          sendPathRequest: async (path, params) => {
+            calls.push(path === "get_transactions" ? path + ":" + params.txs_hashes.length : path);
+            if (path === "get_transaction_pool") throw new MoneroRpcError("Not Found", 404);
+            if (path === "get_transaction_pool_hashes") return { tx_hashes: [poolHash, otherHash] };
+            if (path === "get_transactions") return { txs: params.txs_hashes.map((h) => ({ tx_hash: h, in_pool: true, double_spend_seen: false, relayed: true })) };
+            throw new Error("unexpected path " + path);
+          }
+        };
+        let config = new MoneroDaemonConfig();
+        config.setServer(stubServer);
+        let daemon = new MoneroDaemonRpc(config);
+        
+        let txs = await daemon.getTxPool();
+        assert.equal(txs.length, 2);
+        assert.equal(txs[0].getInTxPool(), true);
+        assert.equal(txs[0].getNumConfirmations(), 0);
+        assert.deepEqual(calls, ["get_transaction_pool", "get_transaction_pool_hashes", "get_transactions:2"]);
       });
       
       if (testConfig.testNonRelays)
