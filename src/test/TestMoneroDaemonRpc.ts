@@ -541,7 +541,7 @@ export default class TestMoneroDaemonRpc {
         };
         let config = new MoneroDaemonConfig();
         config.setServer(stubServer);
-        let daemon = new MoneroDaemonRpc(config);
+        let daemon = new MoneroDaemonRpc(config, null);
         
         let txs = await daemon.getTxPool();
         assert.equal(txs.length, 2);
