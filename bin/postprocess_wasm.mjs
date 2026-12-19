@@ -13,6 +13,12 @@ const postprocess = async (fileName) => {
     return;
   }
 
+  // opt-in: keep the wasm uncompressed so ahead-of-time compilers can detect it
+  if (process.env.MONERO_TS_WASM_UNCOMPRESSED === "1") {
+    console.log(`Keeping ${fileName} uncompressed for ahead-of-time compilation`);
+    return;
+  }
+
   // find wasmBinaryFile base64 string
   const match = source.match(/f=\"data:application\/octet-stream;base64,(.+?(?=\"))/gm);
   if (!match?.length) {

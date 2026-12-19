@@ -137,6 +137,10 @@ await moneroTs.shutdown();
 
 Node 20 LTS is recommended. Alternatively, Node 16 and 18 LTS work using the `--experimental-wasm-threads` flag.
 
+#### Running in Bun
+
+Bun runs the default distribution in its just-in-time mode. Bun 1.5's ahead-of-time compiler (`bun build --compile --aot`) requires the WebAssembly distribution built with `MONERO_TS_WASM_UNCOMPRESSED=1` and `proxyToWorker: false` in the wallet configuration, so the wallet's WebAssembly module is compiled into the executable.
+
 #### Building a browser application
 1. Bundle your application code for a browser. See [xmr-sample-webpack](https://github.com/woodser/xmr-sample-webpack) for an example project using Webpack.
 2. Copy assets from ./dist to your web app's build directory.
