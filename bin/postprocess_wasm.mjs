@@ -2,6 +2,7 @@ import fs from "fs";
 import { Buffer } from "buffer";
 
 const fileNames = ["./build/monero.js"];
+const compress = process.env.MONERO_TS_WASM_COMPRESS === "1";
 
 const postprocess = async (fileName) => {
   // read input file
@@ -10,6 +11,12 @@ const postprocess = async (fileName) => {
   // do not recompress again
   if (source.includes("DecompressionStream")) {
     console.log(`Skipping already compressed file ${fileName}`);
+    return;
+  }
+
+  // keep the wasm uncompressed by default so ahead-of-time compilers can detect it
+  if (!compress) {
+    console.log(`Keeping ${fileName} uncompressed for ahead-of-time compilation`);
     return;
   }
 

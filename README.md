@@ -137,6 +137,10 @@ await moneroTs.shutdown();
 
 Node 20 LTS is recommended. Alternatively, Node 16 and 18 LTS work using the `--experimental-wasm-threads` flag.
 
+#### Running in Bun
+
+Bun 1.5 or newer can compile the application ahead of time with `bun build --compile --aot`. Set `proxyToWorker: false` in the wallet configuration so the wallet runs its WebAssembly module on the main thread, where Bun can include it in the compiled executable.
+
 #### Building a browser application
 1. Bundle your application code for a browser. See [xmr-sample-webpack](https://github.com/woodser/xmr-sample-webpack) for an example project using Webpack.
 2. Copy assets from ./dist to your web app's build directory.
