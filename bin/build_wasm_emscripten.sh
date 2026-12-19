@@ -24,7 +24,4 @@ cd ..
 
 # move wasm files to ./dist
 mkdir -p ./dist || exit 1
-[ -f ./build/monero.js ] \
-  && {
-    mv ./build/monero.js ./dist/
-  }
+mv ./build/monero.js ./build/monero.bun.js ./dist/

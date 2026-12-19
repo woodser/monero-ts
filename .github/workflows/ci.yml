@@ -217,5 +217,14 @@ jobs:
           chmod +x monero-bin/* # artifacts drop file modes
           npm ci
 
+      - name: Test the packed library in a Bun executable
+        if: matrix.name == 'node'
+        timeout-minutes: 5
+        run: |
+          mkdir node_modules/monero-ts
+          tar -xzf "$(npm pack --silent)" -C node_modules/monero-ts --strip-components=1
+          npx --yes bun@1.5.0 build --compile --aot bin/test_bun.mjs --outfile test-bun
+          ./test-bun
+
       - name: Run tests on regtest
         run: npm run ${{ matrix.script }}

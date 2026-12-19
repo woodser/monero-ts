@@ -139,11 +139,13 @@ Node 20 LTS is recommended. Alternatively, Node 16 and 18 LTS work using the `--
 
 #### Running in Bun
 
-Bun 1.5 or newer can compile the application ahead of time with `bun build --compile --aot`. Set `proxyToWorker: false` in the wallet configuration so the wallet runs its WebAssembly module on the main thread, where Bun can include it in the compiled executable.
+Bun 1.5 or newer can compile your application ahead of time with `bun build --compile --aot app.ts`. Bun automatically selects the uncompressed WebAssembly module. Node.js and browser builds keep the compressed module.
+
+The executable does not include the default worker script. Set `proxyToWorker: false` when creating or opening a wallet and when connecting to a daemon separately, e.g. `moneroTs.connectToDaemonRpc({ server: "http://localhost:28081", proxyToWorker: false })`. If you use a connection manager, construct it with `new moneroTs.MoneroConnectionManager(false)`.
 
 #### Building a browser application
 1. Bundle your application code for a browser. See [xmr-sample-webpack](https://github.com/woodser/xmr-sample-webpack) for an example project using Webpack.
-2. Copy assets from ./dist to your web app's build directory.
+2. Copy assets from ./dist to your web app's build directory. You can omit `monero.bun.js`.
 
 #### Using RPC servers:
 1. Download and install [Monero CLI](https://web.getmonero.org/downloads/).
