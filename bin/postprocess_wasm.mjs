@@ -2,7 +2,6 @@ import fs from "fs";
 import { Buffer } from "buffer";
 
 const fileNames = ["./build/monero.js"];
-const compress = process.env.MONERO_TS_WASM_COMPRESS === "1";
 
 const postprocess = async (fileName) => {
   // read input file
@@ -11,12 +10,6 @@ const postprocess = async (fileName) => {
   // do not recompress again
   if (source.includes("DecompressionStream")) {
     console.log(`Skipping already compressed file ${fileName}`);
-    return;
-  }
-
-  // keep the wasm uncompressed by default so ahead-of-time compilers can detect it
-  if (!compress) {
-    console.log(`Keeping ${fileName} uncompressed for ahead-of-time compilation`);
     return;
   }
 
@@ -50,7 +43,8 @@ const postprocess = async (fileName) => {
       'const data=filename.slice(dataURIPrefix.length);if(data.startsWith("AGFzbQ"))return intArrayFromBase64(data);else{const bin=intArrayFromBase64(data);const ds = new DecompressionStream("gzip");const decompressedStream = new ReadableStream({start(controller){controller.enqueue(bin);controller.close();}}).pipeThrough(ds);return (new Response(decompressedStream)).arrayBuffer();}'
     );
 
-  // write output file
+  // keep the original base64 so Bun can compile the wasm ahead of time
+  await fs.promises.writeFile("./build/monero.bun.js", source);
   await fs.promises.writeFile(fileName, replaced);
 }
 

@@ -24,7 +24,10 @@
     "LICENSE.txt"
   ],
   "imports": {
-    "#monero-ts/monero.js": "./dist/monero.js"
+    "#monero-ts/monero.js": {
+      "bun": "./dist/monero.bun.js",
+      "default": "./dist/monero.js"
+    }
   },
   "scripts": {
     "start": "todo",
