@@ -93,6 +93,7 @@ export default class LibraryUtils {
     
     // load module
     const module = await require("#monero-ts/monero.js")();
+    if (LibraryUtils.WASM_MODULE && LibraryUtils.FULL_LOADED) return LibraryUtils.WASM_MODULE; // a concurrent load finished first
     LibraryUtils.WASM_MODULE = module;
     delete LibraryUtils.WASM_MODULE.then;
     LibraryUtils.FULL_LOADED = true;
