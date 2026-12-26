@@ -2,9 +2,11 @@ import assert from "assert";
 import axios from "axios";
 import GenUtils from "../main/ts/common/GenUtils";
 import HttpClient from "../main/ts/common/HttpClient";
+import LibraryUtils from "../main/ts/common/LibraryUtils";
 import MoneroRpcConnection from "../main/ts/common/MoneroRpcConnection";
 import SslOptions from "../main/ts/common/SslOptions";
 import ThreadPool from "../main/ts/common/ThreadPool";
+import MoneroNetworkType from "../main/ts/daemon/model/MoneroNetworkType";
 import MoneroWalletFull from "../main/ts/wallet/MoneroWalletFull";
 import MoneroWalletRpc from "../main/ts/wallet/MoneroWalletRpc";
 import MoneroWalletConfig from "../main/ts/wallet/model/MoneroWalletConfig";
@@ -118,6 +120,26 @@ export default class TestSsl {
         wallet.module.set_daemon_connection = () => { throw new Error("connection failed"); };
         await assert.rejects(wallet.setDaemonConnection("https://localhost:18081"), /connection failed/);
         assert.strictEqual(wallet.rejectUnauthorized, false);
+      });
+
+      it("Can open a full wallet with its daemon proxy (CI)", async function() {
+        const loadWasmModule = LibraryUtils.loadWasmModule;
+        const getWasmModule = LibraryUtils.getWasmModule;
+        let proxyUri;
+        const module = {
+          queueTask: task => task(),
+          create_full_wallet: () => {},
+          open_wallet_full: (password, networkType, keysData, cacheData, daemonUri, daemonUsername, daemonPassword, daemonProxyUri, rejectUnauthorizedFnId, regtest, callback) => { proxyUri = daemonProxyUri; callback(1); }
+        };
+        LibraryUtils.loadWasmModule = async () => module;
+        LibraryUtils.getWasmModule = () => module;
+        try {
+          await MoneroWalletFull.openWallet({networkType: MoneroNetworkType.MAINNET, keysData: new Uint8Array(1), proxyToWorker: false, server: {uri: "http://localhost:18081", proxyUri: "socks5://127.0.0.1:9050"}});
+          assert.equal(proxyUri, "socks5://127.0.0.1:9050");
+        } finally {
+          LibraryUtils.loadWasmModule = loadWasmModule;
+          LibraryUtils.getWasmModule = getWasmModule;
+        }
       });
     });
   }
