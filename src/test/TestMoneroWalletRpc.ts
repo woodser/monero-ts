@@ -149,6 +149,26 @@ export default class TestMoneroWalletRpc extends TestMoneroWalletCommon {
             // ---------------------------- BEGIN TESTS ---------------------------------
 
             if (testConfig.testNonRelays && !GenUtils.isBrowser())
+                it("Can start a wallet rpc process with a proxy (CI)", async function() {
+                    let walletRpc = await connectToWalletRpc({cmd: [
+                        TestUtils.WALLET_RPC_LOCAL_PATH,
+                        "--offline",
+                        "--rpc-bind-port", "58090",
+                        "--disable-rpc-login",
+                        "--wallet-dir", TestUtils.WALLET_RPC_LOCAL_WALLET_DIR,
+                        "--proxy", "127.0.0.1:58091" // nothing listens on this port
+                    ], cmdTimeoutMs: 60000});
+                    try {
+
+                        // requests to the wallet rpc are not sent through its proxy
+                        assert.equal((await walletRpc.getRpcConnection()).getProxyUri(), undefined);
+                        assert((await walletRpc.getVersion()).getNumber() > 0);
+                    } finally {
+                        await walletRpc.stopProcess();
+                    }
+                });
+
+            if (testConfig.testNonRelays && !GenUtils.isBrowser())
                 it("Can start a wallet rpc process within a timeout (CI)", async function() {
                     let cmd = [
                         TestUtils.WALLET_RPC_LOCAL_PATH,
