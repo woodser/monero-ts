@@ -1933,7 +1933,7 @@ class DaemonPoller {
         await this.announceBlockHeader(header);
       }
     } catch (err: any) {
-      LibraryUtils.log(1, "Failed to background poll daemon header: " + err.message);
+      LibraryUtils.log(1, "Failed to background poll daemon header: " + err?.message);
     }
   }
 
