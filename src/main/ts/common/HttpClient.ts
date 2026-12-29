@@ -255,6 +255,7 @@ export default class HttpClient {
     const socksAgent = proxyUri ? HttpClient.getSocksAgent(proxyUri, rejectUnauthorized !== false) : undefined;
     const httpAgent = socksAgent ?? (url.startsWith("https") ? undefined : HttpClient.getHttpAgent());
     const httpsAgent = socksAgent ?? (url.startsWith("https") ? HttpClient.getHttpsAgent(rejectUnauthorized) : undefined);
+    const noEnvProxy = socksAgent || /^(localhost|127(\.\d+){3}|\[::1\])$/.test(new URL(url).hostname); // env proxies must not bypass the socks agent or receive loopback requests
 
     const generateCnonce = function(): string {
       const characters = 'abcdef0123456789';
@@ -276,7 +277,7 @@ export default class HttpClient {
       responseType: body instanceof Uint8Array ? 'arraybuffer' : undefined,
       httpAgent: httpAgent,
       httpsAgent: httpsAgent,
-      proxy: socksAgent ? false : undefined, // env proxies must not bypass the socks agent
+      proxy: noEnvProxy ? false : undefined,
       timeout: HttpClient.getNonAgentTimeout(),
       cancelToken: cancelToken,
       data: body,
@@ -325,7 +326,7 @@ export default class HttpClient {
           responseType: body instanceof Uint8Array ? 'arraybuffer' : undefined,
           httpAgent: httpAgent,
           httpsAgent: httpsAgent,
-          proxy: socksAgent ? false : undefined, // env proxies must not bypass the socks agent
+          proxy: noEnvProxy ? false : undefined,
           timeout: HttpClient.getNonAgentTimeout(),
           cancelToken: cancelToken,
           data: body,

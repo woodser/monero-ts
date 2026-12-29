@@ -40,7 +40,7 @@ export default class TestSsl {
         for (const proxyUri of [undefined, "socks5://127.0.0.1:9050"]) {
           for (const rejectUnauthorized of [false, true, undefined, null]) {
             it("Can preserve TLS and proxy settings through digest authentication: " + proxyUri + ", " + rejectUnauthorized + " (CI)", async function() {
-              const response = await HttpClient.request({uri: "https://localhost/json_rpc", username: "user", password: "password", proxyUri, rejectUnauthorized});
+              const response = await HttpClient.request({uri: "https://node.example.com/json_rpc", username: "user", password: "password", proxyUri, rejectUnauthorized});
               assert.equal(response.body, "ok");
               assert.equal(calls.length, 2);
               assert.equal(calls[0].httpsAgent.options.rejectUnauthorized, rejectUnauthorized !== false);
@@ -51,6 +51,14 @@ export default class TestSsl {
             });
           }
         }
+
+        it("Can keep loopback requests away from environment proxies (CI)", async function() {
+          for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
+            calls = [];
+            await HttpClient.request({uri: "https://" + host + ":18083/json_rpc", username: "user", password: "password"});
+            assert.deepEqual(calls.map(call => call.proxy), [false, false]);
+          }
+        });
       });
 
       it("Can propagate daemon TLS settings to wallet RPC and preserve explicit SSL options (CI)", async function() {
