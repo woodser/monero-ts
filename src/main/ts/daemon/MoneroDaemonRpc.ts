@@ -877,45 +877,51 @@ class MoneroDaemonRpc extends MoneroDaemon {
         if (config.cmdTimeoutMs > 0) timeout = setTimeout(() => reject(new Error("Failed to start monerod within " + config.cmdTimeoutMs + " ms" + (output ? ":\n\n" + output : ""))), config.cmdTimeoutMs);
       
         // handle stdout
+        let partialLine = "";
         childProcess.stdout.on('data', async function(data) {
-          let line = data.toString();
-          LibraryUtils.log(2, line);
-          output += line + '\n'; // capture output in case of error
+          LibraryUtils.log(2, data);
+          output += data; // capture output in case of error
           
-          // extract uri from e.g. "I Binding on 127.0.0.1 (IPv4):38085"
-          let uriLineContains = "Binding on ";
-          let uriLineContainsIdx = line.indexOf(uriLineContains);
-          if (uriLineContainsIdx >= 0) {
-            let host = line.substring(uriLineContainsIdx + uriLineContains.length, line.lastIndexOf(' '));
-            let unformattedLine = line.replace(/\u001b\[.*?m/g, '').trim(); // remove color formatting
-            let port = unformattedLine.substring(unformattedLine.lastIndexOf(':') + 1);
-            let sslIdx = config.cmd.indexOf("--rpc-ssl");
-            let sslEnabled = sslIdx >= 0 ? "enabled" == config.cmd[sslIdx + 1].toLowerCase() : false;
-            uri = (sslEnabled ? "https" : "http") + "://" + host + ":" + port;
-          }
-          
-          // read success message
-          if (line.indexOf("core RPC server started ok") >= 0) {
-            try {
-              
-              // get username and password from params
-              let userPassIdx = config.cmd.indexOf("--rpc-login");
-              let userPass = userPassIdx >= 0 ? config.cmd[userPassIdx + 1] : undefined;
-              let username = userPass === undefined ? undefined : userPass.substring(0, userPass.indexOf(':'));
-              let password = userPass === undefined ? undefined : userPass.substring(userPass.indexOf(':') + 1);
-              
-              // create client connected to internal process
-              config = config.copy().setServer({uri: uri, username: username, password: password, rejectUnauthorized: config.getServer() ? config.getServer().getRejectUnauthorized() : undefined});
-              config.setProxyToWorker(config.proxyToWorker);
-              config.cmd = undefined
-              let daemon = await MoneroDaemonRpc.connectToDaemonRpc(config);
-              daemon.process = childProcess;
-              
-              // resolve promise with client connected to internal process 
-              this.isResolved = true;
-              resolve(daemon);
-            } catch (err) {
-              reject(err);
+          // handle complete lines since a chunk can hold several lines or part of one
+          let lines = (partialLine + data).split('\n');
+          partialLine = lines.pop();
+          for (let line of lines) {
+            
+            // extract uri from e.g. "I Binding on 127.0.0.1 (IPv4):38085"
+            let uriLineContains = "Binding on ";
+            let uriLineContainsIdx = line.indexOf(uriLineContains);
+            if (uriLineContainsIdx >= 0) {
+              let host = line.substring(uriLineContainsIdx + uriLineContains.length, line.lastIndexOf(' '));
+              let unformattedLine = line.replace(/\u001b\[.*?m/g, '').trim(); // remove color formatting
+              let port = unformattedLine.substring(unformattedLine.lastIndexOf(':') + 1);
+              let sslIdx = config.cmd.indexOf("--rpc-ssl");
+              let sslEnabled = sslIdx >= 0 ? "enabled" == config.cmd[sslIdx + 1].toLowerCase() : false;
+              uri = (sslEnabled ? "https" : "http") + "://" + host + ":" + port;
+            }
+            
+            // read success message
+            if (line.indexOf("core RPC server started ok") >= 0) {
+              try {
+                
+                // get username and password from params
+                let userPassIdx = config.cmd.indexOf("--rpc-login");
+                let userPass = userPassIdx >= 0 ? config.cmd[userPassIdx + 1] : undefined;
+                let username = userPass === undefined ? undefined : userPass.substring(0, userPass.indexOf(':'));
+                let password = userPass === undefined ? undefined : userPass.substring(userPass.indexOf(':') + 1);
+                
+                // create client connected to internal process
+                config = config.copy().setServer({uri: uri, username: username, password: password, rejectUnauthorized: config.getServer() ? config.getServer().getRejectUnauthorized() : undefined});
+                config.setProxyToWorker(config.proxyToWorker);
+                config.cmd = undefined
+                let daemon = await MoneroDaemonRpc.connectToDaemonRpc(config);
+                daemon.process = childProcess;
+                
+                // resolve promise with client connected to internal process 
+                this.isResolved = true;
+                resolve(daemon);
+              } catch (err) {
+                reject(err);
+              }
             }
           }
         });
