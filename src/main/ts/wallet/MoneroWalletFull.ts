@@ -1747,7 +1747,7 @@ export default class MoneroWalletFull extends MoneroWalletKeys {
     let label = this.path ? this.path : (this.browserMainPath ? this.browserMainPath : "in-memory wallet"); // label for log
     LibraryUtils.log(1, "Background synchronizing " + label);
     try { await this.sync(); }
-    catch (err: any) { if (!this._isClosed) console.error("Failed to background synchronize " + label + ": " + err.message); }
+    catch (err: any) { if (!this._isClosed) LibraryUtils.log(1, "Failed to background synchronize " + label + ": " + err.message); }
   }
   
   protected async refreshListening() {

@@ -1926,9 +1926,8 @@ class DaemonPoller {
         this.lastHeader = header;
         await this.announceBlockHeader(header);
       }
-    } catch (err) {
-      console.error("Failed to background poll daemon header");
-      console.error(err);
+    } catch (err: any) {
+      LibraryUtils.log(1, "Failed to background poll daemon header: " + err.message);
     }
   }
 

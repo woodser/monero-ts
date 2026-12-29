@@ -2617,7 +2617,7 @@ class WalletPoller {
       } catch (err: any) {
         if (generation === that.generation && that.isPolling) { // ignore errors from polls straggling after the wallet is closed
           let label = await that.wallet.getPath() || that.wallet.getRpcConnection()?.getUri(); // the path is unknown when connected to an already loaded wallet
-          console.error("Failed to background poll wallet '" + label + "': " + err.message);
+          LibraryUtils.log(1, "Failed to background poll wallet '" + label + "': " + err.message);
         }
       } finally {
         that.numPolling--;
