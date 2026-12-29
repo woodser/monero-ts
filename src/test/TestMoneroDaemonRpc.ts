@@ -112,6 +112,22 @@ export default class TestMoneroDaemonRpc {
         await daemon.stopProcess();
       });
       
+      if (testConfig.testNonRelays && !GenUtils.isBrowser())
+      it("Can start a daemon process whose output arrives in any chunks (CI)", async function() {
+        
+        // start a process which writes startup lines in one chunk, then one character per chunk
+        let output = "I Binding on 127.0.0.1 (IPv4):58081\nI core RPC server started ok\n";
+        for (let chunks of [[output], output.split("")]) {
+          let script = JSON.stringify(chunks) + ".forEach((chunk, i) => setTimeout(() => process.stdout.write(chunk), i * 10)); setInterval(() => {}, 1000);";
+          let daemon = await connectToDaemonRpc({cmd: [process.execPath, "-e", script], cmdTimeoutMs: 10000});
+          try {
+            assert.equal((await daemon.getRpcConnection()).getUri(), "http://127.0.0.1:58081");
+          } finally {
+            await daemon.stopProcess(true);
+          }
+        }
+      });
+      
       if (testConfig.testNonRelays)
       it("Can get the daemon's version (CI)", async function() {
         let version = await that.daemon.getVersion();

@@ -176,6 +176,22 @@ export default class TestMoneroWalletRpc extends TestMoneroWalletCommon {
                     }
                 });
 
+            if (testConfig.testNonRelays && !GenUtils.isBrowser())
+                it("Can start a wallet rpc process whose output arrives in any chunks (CI)", async function() {
+
+                    // start a process which writes startup lines in one chunk, then one character per chunk
+                    let output = "I Binding on 127.0.0.1 (IPv4):58090\nW Starting wallet RPC server\n";
+                    for (let chunks of [[output], output.split("")]) {
+                        let script = JSON.stringify(chunks) + ".forEach((chunk, i) => setTimeout(() => process.stdout.write(chunk), i * 10)); setInterval(() => {}, 1000);";
+                        let walletRpc = await connectToWalletRpc({cmd: [process.execPath, "-e", script], cmdTimeoutMs: 10000});
+                        try {
+                            assert.equal((await walletRpc.getRpcConnection()).getUri(), "http://127.0.0.1:58090");
+                        } finally {
+                            await walletRpc.stopProcess(true);
+                        }
+                    }
+                });
+
             if (testConfig.testNonRelays)
                 it("Can create a wallet with a randomly generated mnemonic (CI)", async function() {
 
