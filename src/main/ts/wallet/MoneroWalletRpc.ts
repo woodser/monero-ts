@@ -1583,7 +1583,7 @@ export default class MoneroWalletRpc extends MoneroWallet {
                 this.startupProxyUri = proxyUriIdx >= 0 ? config.cmd[proxyUriIdx + 1] : undefined;
                 
                 // create client connected to internal process
-                config = config.copy().setServer({uri: uri, username: username, password: password, zmqUri: zmqUri, proxyUri: this.startupProxyUri, rejectUnauthorized: config.getServer() ? config.getServer().getRejectUnauthorized() : undefined});
+                config = config.copy().setServer({uri: uri, username: username, password: password, zmqUri: zmqUri, rejectUnauthorized: config.getServer() ? config.getServer().getRejectUnauthorized() : undefined});
                 config.cmd = undefined;
                 let wallet = await MoneroWalletRpc.connectToWalletRpc(config);
                 wallet.process = childProcess;
